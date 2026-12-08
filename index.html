@@ -599,6 +599,9 @@ td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 
 /* Forside og grafer */
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tiles.t4 .gt-big b{font-size:22px;white-space:nowrap}
+@media (max-width:760px){.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gt{background:var(--card-hi);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .gt.center{align-items:center;text-align:center}
 .gt .sub{margin:0}
@@ -1431,7 +1434,7 @@ const FIXED_NOTES = [
 ];
 
 /* ===================================================================== */
-const COLLS = ["meta","milestones","tasks","hypotheses","budget","funding","interviews","leads","meetings","wins","wallet","expenses","areas","items","decisions","docs","knowledge","contacts","legal","companyDocs","company","events","layouts","widgets","validation","valLog","subscriptions"];
+const COLLS = ["meta","milestones","tasks","hypotheses","budget","funding","interviews","leads","meetings","wins","wallet","expenses","areas","items","decisions","docs","knowledge","contacts","legal","companyDocs","company","events","layouts","widgets","validation","valLog","subscriptions","accounts"];
 /* Hovedområdene. Oppgaver er handlingslaget på tvers og kobles til ett område. */
 const AREAS = [
   { id: "drift", name: "Drift", short: "Drift", icon: "gear", desc: "Milepæler, innleveringer og fremdrift." },
@@ -1441,7 +1444,7 @@ const AREAS = [
   { id: "finans", name: "Økonomi", short: "Økonomi", icon: "coins", desc: "Økonomi og finansiering: søknader, tilskudd og saker." }
 ];
 /* Delområder: egne faner på områdesiden. Oppgaver kan kobles til område og delområde. */
-const SUBS = { produkt: [["funksjoner", "Funksjoner"], ["design", "Design"], ["beslutninger", "Beslutninger"], ["dokumenter", "Dokumenter"]], drift: [["oppgaver", "Oppgaver"], ["milepaeler", "Milepæler"], ["moter", "Møter"], ["okonomi", "Budsjett"]], marked: [["salg", "Salg"], ["pilot", "Pilot"], ["partnere", "Partnernettverk"], ["dokumenter", "Dokumenter"]], finans: [["finansiering", "Finansiering"]], research: [["kunnskap", "Kunnskapsbase"], ["hyp", "Hypoteser"], ["int", "Intervjuer"], ["juridisk", "Juridisk"], ["student", "STUD-ENT"]] };
+const SUBS = { produkt: [["funksjoner", "Funksjoner"], ["design", "Design"], ["beslutninger", "Beslutninger"], ["dokumenter", "Dokumenter"]], drift: [["oppgaver", "Oppgaver"], ["milepaeler", "Milepæler"], ["moter", "Møter"]], marked: [["salg", "Salg"], ["pilot", "Pilot"], ["partnere", "Partnernettverk"], ["dokumenter", "Dokumenter"]], finans: [["regnskap", "Regnskap"], ["budsjett", "Budsjett"], ["finansiering", "Finansiering"]], research: [["kunnskap", "Kunnskapsbase"], ["hyp", "Hypoteser"], ["int", "Intervjuer"], ["juridisk", "Juridisk"], ["student", "STUD-ENT"]] };
 const PILOT_STATUS = ["Oppstart", "I gang", "Fullført", "Avbrutt"];
 const CAT_TO_AREA = { Rapport: "", Pitch: "", Salg: "marked", Produkt: "produkt", "Økonomi": "marked", Research: "research", Admin: "" };
 const LIGHTS = { "": ["Ikke vurdert", "none"], ok: ["I rute", "green"], watch: ["Følg med", "orange"], help: ["Trenger hjelp", "red"] };
@@ -1530,7 +1533,7 @@ const NAV = [
   { label: "Nettverk", items: ["kontakter", "selskap"] }
 ];
 /* Gamle lenker og snarveier peker til fanene på områdesidene */
-const ALIAS = { oppgaver: "drift.oppgaver", moter: "drift.moter", jus: "research.juridisk", "jus.jus": "research.juridisk", "marked.finansiering": "finans.finansiering", "student.finansiering": "finans.finansiering", student: "research.student", "finans.student": "research.student", "finans.okonomi": "drift.okonomi", "jus.selskap": "selskap", "drift.selskap": "selskap", milepaeler: "drift.milepaeler", salg: "marked.salg", pilot: "marked.pilot", okonomi: "drift.okonomi", hypoteser: "research.hyp", intervjuer: "research.int", kunnskap: "research.kunnskap", funksjoner: "produkt.funksjoner" };
+const ALIAS = { oppgaver: "drift.oppgaver", moter: "drift.moter", jus: "research.juridisk", "jus.jus": "research.juridisk", "marked.finansiering": "finans.finansiering", "student.finansiering": "finans.finansiering", student: "research.student", "finans.student": "research.student", "finans.okonomi": "finans.budsjett", "drift.okonomi": "finans.budsjett", "jus.selskap": "selskap", "drift.selskap": "selskap", milepaeler: "drift.milepaeler", salg: "marked.salg", pilot: "marked.pilot", okonomi: "finans.budsjett", hypoteser: "research.hyp", intervjuer: "research.int", kunnskap: "research.kunnskap", funksjoner: "produkt.funksjoner" };
 
 /* ---------- Dato (Europe/Oslo) ---------- */
 const TZ = "Europe/Oslo";
@@ -1632,6 +1635,7 @@ function normDoc(c, d) {
   // Området «finans» heter nå Økonomi, med fanen Finansiering. STUD-ENT er en fane under Marked og data.
   if ((d.area === "marked" || d.area === "student") && d.sub === "finansiering") { d.area = "finans"; d.sub = "finansiering"; }
   else if (d.area === "finans" && d.sub === "student") { d.area = "research"; }
+  else if (d.area === "drift" && d.sub === "okonomi") { d.area = "finans"; d.sub = "budsjett"; }
   if (Array.isArray(d.areaTabs)) {
     const map = { "marked.finansiering": "finans.finansiering", "student.finansiering": "finans.finansiering", "finans.student": "research.student" };
     if (d.areaTabs.some(t => map[t])) {
@@ -2236,7 +2240,7 @@ function headRight(id) {
   const btn = (act, label, attrs = "") => `<button class="btn light" data-act="${act}" ${attrs}>${ico("plus")}${label}</button>`;
   if (AREA[id]) {
     return { oppgaver: btn("newTask", "Ny oppgave"), moter: meetingsHead(), funksjoner: btn("newItem", "Ny funksjon", 'data-kind="funksjon"'), beslutninger: btn("newDecision", "Ny beslutning", `data-area="${id}"`), dokumenter: btn("newDoc", "Nytt dokument", `data-area="${id}"`), salg: btn("newLead", "Ny lead"), jus: btn("newLegal", "Nytt spørsmål"), juridisk: btn("newLegal", "Nytt spørsmål"), selskap: btn("newCdoc", "Nytt dokument"), pilot: btn("newTaskIn", "Ny oppgave", `data-area="marked" data-sub="pilot"`), okonomi: btn("newBudget", "Ny budsjettpost"),
-      milepaeler: btn("newMs", "Ny milepæl"), partnere: btn("newContact", "Ny partner", 'data-area="marked"'), finansiering: btn("newFund", "Ny sak"), kunnskap: btn("newKb", "Nytt notat"), hyp: btn("newHyp", "Ny hypotese"), int: btn("newInterview", "Nytt intervju") }[UI.sub] || btn("newTaskIn", "Ny oppgave", `data-area="${id}"`);
+      milepaeler: btn("newMs", "Ny milepæl"), partnere: btn("newContact", "Ny partner", 'data-area="marked"'), finansiering: btn("newFund", "Ny sak"), budsjett: btn("newBudget", "Ny budsjettpost"), regnskap: btn("newMonth", "Ny måned"), kunnskap: btn("newKb", "Nytt notat"), hyp: btn("newHyp", "Ny hypotese"), int: btn("newInterview", "Nytt intervju") }[UI.sub] || btn("newTaskIn", "Ny oppgave", `data-area="${id}"`);
   }
   if (id === "selskap" && UI.sub === "abonnement") return btn("newSubscription", "Nytt abonnement");
   return { selskap: btn("newCdoc", "Nytt dokument"), kalender: btn("newAvtale", "Ny avtale"), hjem: btn("quickAdd", "Legg til"), kontakter: btn("newContact", "Ny kontakt"), oppgaver: btn("newTask", "Ny oppgave"), milepaeler: btn("newMs", "Ny milepæl"), salg: btn("newLead", "Ny lead"),
@@ -2581,8 +2585,8 @@ function followUpCard() {
   arr("items").filter(i => i.kind === "sak" && (!i.status || hasPh(i.summary))).forEach(i => miss.push([i.title, i.area || "hjem"]));
   arr("companyDocs").filter(d => !d.status).forEach(d => miss.push([`Status: ${d.title}`, "drift.selskap"]));
   arr("milestones").filter(m => !m.date && hasPh(m.dateText)).forEach(m => miss.push([`Dato: ${m.title}`, "milepaeler"]));
-  const set = S.meta.settings; if (set && hasPh(set.totalNote)) miss.push(["Budsjettramme", "okonomi"]);
-  if (arr("budget").some(b => b.budget == null)) miss.push(["Budsjettbeløp", "okonomi"]);
+  const set = S.meta.settings; if (set && hasPh(set.totalNote)) miss.push(["Budsjettramme", "finans.budsjett"]);
+  if (arr("budget").some(b => b.budget == null)) miss.push(["Budsjettbeløp", "finans.budsjett"]);
   if (arr("funding").some(f => Object.values(f).some(hasPh))) miss.push(["Finansieringsstigen", "finans.finansiering"]);
   if (arr("hypotheses").some(h => hasPh(h.falsifier))) miss.push(["Terskler for hypotesene", "hypoteser"]);
   const ivMiss = arr("interviews").filter(i => hasPh(i.title) && !i.findings).length; if (ivMiss) miss.push([`${ivMiss} intervjuer uten funn`, "intervjuer"]);
@@ -2938,6 +2942,56 @@ function companyForm() {
 }
 
 /* ----- ØKONOMI ----- */
+/* ---------- Regnskap (Økonomi → Regnskap) ----------
+   Samlingen «accounts»: én rad per måned (id = ÅÅÅÅ-MM) med inntekter, kostnader og bank,
+   rapportfiler fra regnskapssystemet (files) og en Drive-lenke (link). Resultat = inntekter − kostnader. */
+const MONTHS_LONG = ["januar","februar","mars","april","mai","juni","juli","august","september","oktober","november","desember"];
+const monthName = ym => { const [y, m] = String(ym || "").split("-").map(Number); return m ? MONTHS_LONG[m - 1][0].toUpperCase() + MONTHS_LONG[m - 1].slice(1) + " " + y : "Uten måned"; };
+const hasNum = v => v !== null && v !== undefined && v !== "";
+function regnskapView() {
+  const ms = arr("accounts").filter(a => a.period).sort((a, b) => b.period.localeCompare(a.period));
+  const last = ms[0];
+  const res = a => hasNum(a.income) || hasNum(a.costs) ? num(a.income) - num(a.costs) : null;
+  const tile = (label, v, tone) => `<section class="gt"><span class="eyebrow">${label}</span><div class="gt-big"><b class="mono"${tone ? ` style="color:${tone}"` : ""}>${v == null ? "–" : kr(v)}</b></div></section>`;
+  const r = last ? res(last) : null;
+  const kpis = last ? `<div class="card"><div class="card-head"><div><h2>Nøkkeltall</h2><p class="sub">${esc(monthName(last.period))}</p></div></div>
+    <div class="tiles t4">${tile("Inntekter", hasNum(last.income) ? num(last.income) : null)}${tile("Kostnader", hasNum(last.costs) ? num(last.costs) : null)}${tile("Resultat", r, r == null ? "" : r < 0 ? "var(--red-ink)" : "var(--green-ink)")}${tile("Bank", hasNum(last.bank) ? num(last.bank) : null)}</div>
+    ${ms.length > 1 ? regnskapChart(ms.slice(0, 12).reverse(), res) : ""}</div>` : "";
+  const rows = ms.map(a => { const rr = res(a);
+    return `<tr data-act="editMonth" data-id="${a.id}"><td style="white-space:nowrap;font-weight:600">${esc(monthName(a.period))}</td>
+      <td class="num">${hasNum(a.income) ? kr(num(a.income)) : "–"}</td><td class="num">${hasNum(a.costs) ? kr(num(a.costs)) : "–"}</td>
+      <td class="num" style="${rr == null ? "" : rr < 0 ? "color:var(--red-ink)" : "color:var(--green-ink)"}">${rr == null ? "–" : kr(rr)}</td><td class="num">${hasNum(a.bank) ? kr(num(a.bank)) : "–"}</td>
+      <td style="min-width:160px">${filesHtml(a)}${a.note ? `<div class="muted" style="font-size:12px;margin-top:4px">${ph(a.note)}</div>` : ""}</td></tr>`; }).join("");
+  return kpis + `<div class="card"><div class="card-head"><div><h2>Rapporter per måned</h2><p class="sub">Last opp rapportene fra regnskapssystemet, eller legg inn lenke til Drive.</p></div>${miniBtn("newMonth", "+ Ny måned")}</div>
+    ${rows ? `<div class="tablewrap"><table><thead><tr><th>Måned</th><th class="num">Inntekter</th><th class="num">Kostnader</th><th class="num">Resultat</th><th class="num">Bank</th><th>Rapporter</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : '<div class="empty">Ingen måneder lagt inn ennå. Trykk «Ny måned» for å legge inn tall og rapporter.</div>'}</div>`;
+}
+// Søyler for resultat per måned (grønn = overskudd, rød = underskudd)
+function regnskapChart(ms, res) {
+  const vals = ms.map(res), max = Math.max(1, ...vals.map(v => Math.abs(v || 0)));
+  const W = 560, H = 120, mid = 58, bw = Math.min(40, 460 / ms.length * .6), step = (W - 40) / ms.length;
+  const bars = ms.map((a, i) => { const v = vals[i] || 0, h = Math.abs(v) / max * 46, x = 20 + step * i + (step - bw) / 2, y = v >= 0 ? mid - h : mid;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="4" fill="${v < 0 ? "var(--red)" : "var(--green)"}"><title>${esc(monthName(a.period))}: ${kr(v)}</title></rect>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Inter, sans-serif">${MON[Number(a.period.slice(5)) - 1]}</text>`; }).join("");
+  return `<div style="margin-top:10px"><span class="eyebrow">Resultat per måned</span><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:150px;display:block" role="img" aria-label="Resultat per måned"><line x1="16" x2="${W - 16}" y1="${mid}" y2="${mid}" stroke="var(--line)"/>${bars}</svg></div>`;
+}
+function monthForm(a, isNew) {
+  openForm({ title: isNew ? "Ny måned" : monthName(a.period), value: a,
+    fields: [{ k: "period", label: "Måned", type: "month" },
+      { k: "income", label: "Inntekter (kr)", type: "number" }, { k: "costs", label: "Kostnader (kr)", type: "number" },
+      { k: "bank", label: "Bank, saldo ved månedsslutt (kr)", type: "number" },
+      ...attachFields(a, {}).map(f => f.k === "file" ? Object.assign({}, f, { label: "Rapport fra regnskapssystemet (fil)", hint: "" }) : f.k === "link" ? Object.assign({}, f, { label: "Lenke til Drive" }) : f),
+      { k: "note", label: "Notat", type: "textarea", full: true }],
+    onSave: async v => {
+      if (!/^\d{4}-\d{2}$/.test(v.period || "")) return formError("Velg måned.");
+      if (isNew && S.accounts && S.accounts[v.period]) return formError(`${monthName(v.period)} finnes allerede. Åpne den i listen for å endre.`);
+      const o = Object.assign(clone(a), { period: v.period, income: v.income, costs: v.costs, bank: v.bank, note: v.note || "" });
+      const err = await applyAttach(o, v); if (err) return formError(err);
+      if (isNew) o.id = v.period;
+      put("accounts", o); closeModal();
+    },
+    onDelete: isNew ? null : () => { del("accounts", a.id); closeModal(); } });
+}
 VIEWS.okonomi = function () {
   const set = S.meta.settings || { totalBudget: 0, totalNote: "" };
   const items = arr("budget").sort((a, b) => (a.n || 99) - (b.n || 99));
@@ -3168,8 +3222,8 @@ function areaView(id) {
   if (sub === "milepaeler") return tabHtml + VIEWS.milepaeler();
   if (sub === "oppgaver") return tabHtml + VIEWS.oppgaver();
   if (sub === "moter") return tabHtml + VIEWS.moter();
-  const body = { design: () => sakerCard(id, "design", "Saker og forslag om design"), student: () => validationView() + sakerCard(id, "student", "Saker", true), funksjoner: featuresView, beslutninger: () => decisionsCard(id), dokumenter: () => docsCard(id), juridisk: juridiskView, partnere: partnerView, finansiering: fundingView, salg: VIEWS.salg, pilot: pilotView, jus: legalView, selskap: selskapView, okonomi: VIEWS.okonomi, kunnskap: knowledgeView, hyp: VIEWS.hypoteser, int: VIEWS.intervjuer }[sub]();
-  return tabHtml + (["pilot", "jus", "selskap", "student", "finansiering"].includes(sub) ? body + subTasks(id, sub) : ["funksjoner", "beslutninger", "dokumenter"].includes(sub) ? body : subTasks(id, sub) + body);
+  const body = { design: () => sakerCard(id, "design", "Saker og forslag om design"), student: () => validationView() + sakerCard(id, "student", "Saker", true), funksjoner: featuresView, beslutninger: () => decisionsCard(id), dokumenter: () => docsCard(id), juridisk: juridiskView, partnere: partnerView, finansiering: fundingView, salg: VIEWS.salg, pilot: pilotView, jus: legalView, selskap: selskapView, okonomi: VIEWS.okonomi, budsjett: VIEWS.okonomi, regnskap: () => regnskapView(), kunnskap: knowledgeView, hyp: VIEWS.hypoteser, int: VIEWS.intervjuer }[sub]();
+  return tabHtml + (["pilot", "jus", "selskap", "student", "finansiering", "regnskap", "budsjett"].includes(sub) ? body + subTasks(id, sub) : ["funksjoner", "beslutninger", "dokumenter"].includes(sub) ? body : subTasks(id, sub) + body);
 }
 function cardBox(title, sub, inner, foot) {
   return `<div class="card"><div class="card-head"><div><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}</div></div>${inner}${foot ? `<div class="card-foot">${foot}</div>` : ""}</div>`;
@@ -4460,6 +4514,8 @@ const A = {
     if (ids.length) toast(ids.length === 1 ? "Oppgaven ligger nå i «Må gjøres»." : `${ids.length} oppgaver ligger nå i «Må gjøres».`);
   },
   noop: () => {},
+  newMonth: () => { const d = new Date(); d.setMonth(d.getMonth() - 1); const ym = d.toISOString().slice(0, 7); monthForm({ id: ym, period: ym, income: null, costs: null, bank: null, files: [], link: "", note: "" }, true); },
+  editMonth: el => { const a = S.accounts[el.dataset.id]; if (a) monthForm(clone(a), false); },
   editHomeCharts: () => homeChartsForm(),
   saveHomeCharts: () => { const cur = homeCharts(), picked = [...modalEl.querySelectorAll('input[name="hc"]:checked')].map(i => i.value);
     const list = [...cur.filter(k => picked.includes(k)), ...picked.filter(k => !cur.includes(k))];
