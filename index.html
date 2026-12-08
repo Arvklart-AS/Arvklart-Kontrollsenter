@@ -1438,10 +1438,10 @@ const AREAS = [
   { id: "produkt", name: "Produkt og Tech", short: "Produkt", icon: "cpu", desc: "Hva løsningen gjør i dag, hva vi bygger, hva vi vurderer og hva vi har droppet." },
   { id: "marked", name: "Salg og partnere", short: "Salg", icon: "trend", desc: "Pilotfamilier, kanaler, pris og partnere." },
   { id: "research", name: "Marked og data", short: "Marked", icon: "flask", desc: "Det vi vet: kunnskapsbase, hypoteser, intervjuer og juridiske avklaringer." },
-  { id: "finans", name: "Finansiering", short: "Finansiering", icon: "coins", desc: "Søknader, tilskudd og finansieringsstigen. STUD-ENT har egen fane." }
+  { id: "finans", name: "Økonomi", short: "Økonomi", icon: "coins", desc: "Økonomi og finansiering: søknader, tilskudd og saker." }
 ];
 /* Delområder: egne faner på områdesiden. Oppgaver kan kobles til område og delområde. */
-const SUBS = { produkt: [["funksjoner", "Funksjoner"], ["design", "Design"], ["beslutninger", "Beslutninger"], ["dokumenter", "Dokumenter"]], drift: [["oppgaver", "Oppgaver"], ["milepaeler", "Milepæler"], ["moter", "Møter"], ["okonomi", "Budsjett"]], marked: [["salg", "Salg"], ["pilot", "Pilot"], ["partnere", "Partnernettverk"], ["dokumenter", "Dokumenter"]], finans: [["student", "STUD-ENT"]], research: [["kunnskap", "Kunnskapsbase"], ["hyp", "Hypoteser"], ["int", "Intervjuer"], ["juridisk", "Juridisk"]] };
+const SUBS = { produkt: [["funksjoner", "Funksjoner"], ["design", "Design"], ["beslutninger", "Beslutninger"], ["dokumenter", "Dokumenter"]], drift: [["oppgaver", "Oppgaver"], ["milepaeler", "Milepæler"], ["moter", "Møter"], ["okonomi", "Budsjett"]], marked: [["salg", "Salg"], ["pilot", "Pilot"], ["partnere", "Partnernettverk"], ["dokumenter", "Dokumenter"]], finans: [["finansiering", "Finansiering"]], research: [["kunnskap", "Kunnskapsbase"], ["hyp", "Hypoteser"], ["int", "Intervjuer"], ["juridisk", "Juridisk"], ["student", "STUD-ENT"]] };
 const PILOT_STATUS = ["Oppstart", "I gang", "Fullført", "Avbrutt"];
 const CAT_TO_AREA = { Rapport: "", Pitch: "", Salg: "marked", Produkt: "produkt", "Økonomi": "marked", Research: "research", Admin: "" };
 const LIGHTS = { "": ["Ikke vurdert", "none"], ok: ["I rute", "green"], watch: ["Følg med", "orange"], help: ["Trenger hjelp", "red"] };
@@ -1530,7 +1530,7 @@ const NAV = [
   { label: "Nettverk", items: ["kontakter", "selskap"] }
 ];
 /* Gamle lenker og snarveier peker til fanene på områdesidene */
-const ALIAS = { oppgaver: "drift.oppgaver", moter: "drift.moter", jus: "research.juridisk", "jus.jus": "research.juridisk", "marked.finansiering": "finans", "student.finansiering": "finans", student: "finans.student", "finans.okonomi": "drift.okonomi", "jus.selskap": "selskap", "drift.selskap": "selskap", milepaeler: "drift.milepaeler", salg: "marked.salg", pilot: "marked.pilot", okonomi: "drift.okonomi", hypoteser: "research.hyp", intervjuer: "research.int", kunnskap: "research.kunnskap", funksjoner: "produkt.funksjoner" };
+const ALIAS = { oppgaver: "drift.oppgaver", moter: "drift.moter", jus: "research.juridisk", "jus.jus": "research.juridisk", "marked.finansiering": "finans.finansiering", "student.finansiering": "finans.finansiering", student: "research.student", "finans.student": "research.student", "finans.okonomi": "drift.okonomi", "jus.selskap": "selskap", "drift.selskap": "selskap", milepaeler: "drift.milepaeler", salg: "marked.salg", pilot: "marked.pilot", okonomi: "drift.okonomi", hypoteser: "research.hyp", intervjuer: "research.int", kunnskap: "research.kunnskap", funksjoner: "produkt.funksjoner" };
 
 /* ---------- Dato (Europe/Oslo) ---------- */
 const TZ = "Europe/Oslo";
@@ -1576,7 +1576,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /* Områder som er slått sammen: gamle data tolkes inn i nytt område (og delfane), uten å skrive om databasen */
-const AREA_MOVED = { student: ["finans", "student"], jus: ["research", "juridisk"] };
+const AREA_MOVED = { student: ["research", "student"], jus: ["research", "juridisk"] };
 /* Actionpunkter i møter: { id, text, owners: [navn], taskId }. Alle fire = hele teamet.
    Eldre møter hadde navnet som egen linje («Bård») og nummererte punkter under. De gjøres om her. */
 const TEAM_WORDS = ["hele teamet", "teamet", "alle", "team"];
@@ -1629,13 +1629,15 @@ function ownerBadge(o) {
   return `<span class="act-own${o.length >= 3 ? " grid" : ""}" title="${esc(ownersLabel(o))}">${o.map(p => avatar(p, true)).join("")}</span>`;
 }
 function normDoc(c, d) {
-  // Finansiering er et eget område igjen (id «finans»). Det som lå under fanen Finansiering
-  // (i Salg og partnere eller STUD-ENT), hører til oversikten. STUD-ENT er en fane under Finansiering.
-  if ((d.area === "marked" || d.area === "student") && d.sub === "finansiering") { d.area = "finans"; d.sub = ""; }
-  else if (d.area === "student") { d.area = "finans"; d.sub = "student"; }
-  if (Array.isArray(d.areaTabs) && d.areaTabs.some(t => t === "marked.finansiering" || t === "student.finansiering")) {
-    d.areaTabs = d.areaTabs.filter(t => t !== "marked.finansiering" && t !== "student.finansiering");
-    if (Array.isArray(d.areas) && !d.areas.includes("finans")) d.areas = [...d.areas, "finans"];
+  // Området «finans» heter nå Økonomi, med fanen Finansiering. STUD-ENT er en fane under Marked og data.
+  if ((d.area === "marked" || d.area === "student") && d.sub === "finansiering") { d.area = "finans"; d.sub = "finansiering"; }
+  else if (d.area === "finans" && d.sub === "student") { d.area = "research"; }
+  if (Array.isArray(d.areaTabs)) {
+    const map = { "marked.finansiering": "finans.finansiering", "student.finansiering": "finans.finansiering", "finans.student": "research.student" };
+    if (d.areaTabs.some(t => map[t])) {
+      d.areaTabs = [...new Set(d.areaTabs.map(t => map[t] || t))];
+      if (Array.isArray(d.areas)) d.areaTabs.forEach(t => { const a = t.split(".")[0]; if (!d.areas.includes(a)) d.areas = [...d.areas, a]; });
+    }
   }
   const mv = AREA_MOVED[d.area];
   if (mv && ["tasks", "items", "decisions", "docs", "knowledge", "milestones"].includes(c)) {
@@ -2234,7 +2236,7 @@ function headRight(id) {
   const btn = (act, label, attrs = "") => `<button class="btn light" data-act="${act}" ${attrs}>${ico("plus")}${label}</button>`;
   if (AREA[id]) {
     return { oppgaver: btn("newTask", "Ny oppgave"), moter: meetingsHead(), funksjoner: btn("newItem", "Ny funksjon", 'data-kind="funksjon"'), beslutninger: btn("newDecision", "Ny beslutning", `data-area="${id}"`), dokumenter: btn("newDoc", "Nytt dokument", `data-area="${id}"`), salg: btn("newLead", "Ny lead"), jus: btn("newLegal", "Nytt spørsmål"), juridisk: btn("newLegal", "Nytt spørsmål"), selskap: btn("newCdoc", "Nytt dokument"), pilot: btn("newTaskIn", "Ny oppgave", `data-area="marked" data-sub="pilot"`), okonomi: btn("newBudget", "Ny budsjettpost"),
-      milepaeler: btn("newMs", "Ny milepæl"), partnere: btn("newContact", "Ny partner", 'data-area="marked"'), finansiering: btn("newFund", "Nytt trinn"), kunnskap: btn("newKb", "Nytt notat"), hyp: btn("newHyp", "Ny hypotese"), int: btn("newInterview", "Nytt intervju") }[UI.sub] || btn("newTaskIn", "Ny oppgave", `data-area="${id}"`);
+      milepaeler: btn("newMs", "Ny milepæl"), partnere: btn("newContact", "Ny partner", 'data-area="marked"'), finansiering: btn("newFund", "Ny sak"), kunnskap: btn("newKb", "Nytt notat"), hyp: btn("newHyp", "Ny hypotese"), int: btn("newInterview", "Nytt intervju") }[UI.sub] || btn("newTaskIn", "Ny oppgave", `data-area="${id}"`);
   }
   if (id === "selskap" && UI.sub === "abonnement") return btn("newSubscription", "Nytt abonnement");
   return { selskap: btn("newCdoc", "Nytt dokument"), kalender: btn("newAvtale", "Ny avtale"), hjem: btn("quickAdd", "Legg til"), kontakter: btn("newContact", "Ny kontakt"), oppgaver: btn("newTask", "Ny oppgave"), milepaeler: btn("newMs", "Ny milepæl"), salg: btn("newLead", "Ny lead"),
@@ -2581,7 +2583,7 @@ function followUpCard() {
   arr("milestones").filter(m => !m.date && hasPh(m.dateText)).forEach(m => miss.push([`Dato: ${m.title}`, "milepaeler"]));
   const set = S.meta.settings; if (set && hasPh(set.totalNote)) miss.push(["Budsjettramme", "okonomi"]);
   if (arr("budget").some(b => b.budget == null)) miss.push(["Budsjettbeløp", "okonomi"]);
-  if (arr("funding").some(f => Object.values(f).some(hasPh))) miss.push(["Finansieringsstigen", "finans"]);
+  if (arr("funding").some(f => Object.values(f).some(hasPh))) miss.push(["Finansieringsstigen", "finans.finansiering"]);
   if (arr("hypotheses").some(h => hasPh(h.falsifier))) miss.push(["Terskler for hypotesene", "hypoteser"]);
   const ivMiss = arr("interviews").filter(i => hasPh(i.title) && !i.findings).length; if (ivMiss) miss.push([`${ivMiss} intervjuer uten funn`, "intervjuer"]);
   const list = rows.map(a => `<div class="alert ${a.tone}" data-act="${a.act}" data-id="${a.id || ""}" data-p="${a.p || ""}"><span class="ak">${esc(a.k)}</span>${a.html}${a.sub ? `<small>${esc(a.sub)}</small>` : ""}</div>`).join("");
@@ -3166,8 +3168,8 @@ function areaView(id) {
   if (sub === "milepaeler") return tabHtml + VIEWS.milepaeler();
   if (sub === "oppgaver") return tabHtml + VIEWS.oppgaver();
   if (sub === "moter") return tabHtml + VIEWS.moter();
-  const body = { design: () => sakerCard(id, "design", "Saker og forslag om design"), student: () => validationView() + sakerCard("finans", "student", "Saker", true), funksjoner: featuresView, beslutninger: () => decisionsCard(id), dokumenter: () => docsCard(id), juridisk: juridiskView, partnere: partnerView, finansiering: fundingView, salg: VIEWS.salg, pilot: pilotView, jus: legalView, selskap: selskapView, okonomi: VIEWS.okonomi, kunnskap: knowledgeView, hyp: VIEWS.hypoteser, int: VIEWS.intervjuer }[sub]();
-  return tabHtml + (["pilot", "jus", "selskap", "student"].includes(sub) ? body + subTasks(id, sub) : ["funksjoner", "beslutninger", "dokumenter"].includes(sub) ? body : subTasks(id, sub) + body);
+  const body = { design: () => sakerCard(id, "design", "Saker og forslag om design"), student: () => validationView() + sakerCard(id, "student", "Saker", true), funksjoner: featuresView, beslutninger: () => decisionsCard(id), dokumenter: () => docsCard(id), juridisk: juridiskView, partnere: partnerView, finansiering: fundingView, salg: VIEWS.salg, pilot: pilotView, jus: legalView, selskap: selskapView, okonomi: VIEWS.okonomi, kunnskap: knowledgeView, hyp: VIEWS.hypoteser, int: VIEWS.intervjuer }[sub]();
+  return tabHtml + (["pilot", "jus", "selskap", "student", "finansiering"].includes(sub) ? body + subTasks(id, sub) : ["funksjoner", "beslutninger", "dokumenter"].includes(sub) ? body : subTasks(id, sub) + body);
 }
 function cardBox(title, sub, inner, foot) {
   return `<div class="card"><div class="card-head"><div><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}</div></div>${inner}${foot ? `<div class="card-foot">${foot}</div>` : ""}</div>`;
@@ -3192,7 +3194,7 @@ function areaOverview(id) {
 /* ---------- Moduler på områdesidene ----------
    Hver oversikt er en liste med moduler. Teamet kan legge til, fjerne og flytte dem («Endre moduler»).
    Oppsettet lagres i «layouts» (én rad per område) og gjelder alle. Egne moduler (nøkkeltall, graf, notat) ligger i «widgets». */
-const MOD_DEFAULT = { drift: ["tasks", "extras", "saker"], produkt: ["tasks", "saker"], marked: ["salgstall", "tasks", "extras", "saker"], research: ["tasks", "extras"], finans: ["funding", "tasks", "extras"] };
+const MOD_DEFAULT = { drift: ["tasks", "extras", "saker"], produkt: ["tasks", "saker"], marked: ["salgstall", "tasks", "extras", "saker"], research: ["tasks", "extras"], finans: ["tasks", "saker", "extras"] };
 const MODS = {
   tasks: { label: "Oppgaver", help: "Må gjøres og pågår, med bryter for ventende", render: id => { const all = tasks().filter(t => t.area === id);
     return all.length ? tasksBlock(all, { area: id, subOnly: true, title: "Oppgaver i " + esc(areaName(id)) }) : `<p class="quiet">Ingen oppgaver i området ennå. ${miniBtn("newTaskIn", "+ Oppgave", `data-area="${id}"`)}</p>`; } },
@@ -3215,7 +3217,7 @@ function areaMods(id) {
 }
 function renderMod(id, k) { return k.startsWith("w:") ? widgetCard(S.widgets[k.slice(2)]) : MODS[k].render(id); }
 function sakerModule(id) {
-  const saker = arr("items").filter(i => i.kind === "sak" && i.area === id && !(id === "finans" && !i.sub)).sort((a, b) => (a.status === "Ferdig") - (b.status === "Ferdig") || (a.title || "").localeCompare(b.title || ""));
+  const saker = arr("items").filter(i => i.kind === "sak" && i.area === id && !(id === "finans" && (!i.sub || i.sub === "finansiering"))).sort((a, b) => (a.status === "Ferdig") - (b.status === "Ferdig") || (a.title || "").localeCompare(b.title || ""));
   return cardBox("Saker og forslag", "", `<div class="mini-list">${saker.map(i => `<div class="lrow" data-act="editItem" data-id="${i.id}"><span class="lt"><b>${esc(i.title)}</b><small>${ph(i.summary || "")}${i.next ? `${i.summary ? " · " : ""}Neste: ${esc(i.next)}` : ""}${i.owner ? ` · ${esc(i.owner)}` : ""}</small></span>${itemBadge(i)}</div>`).join("") || '<div class="empty">Ingen saker eller forslag ennå.</div>'}</div>`,
     miniBtn("newItem", "+ Sak eller forslag", `data-kind="sak" data-area="${id}"`));
 }
@@ -3297,7 +3299,7 @@ function extrasCard(id, sub, opt = {}) {
   return parts.length ? `<div class="card"><div class="extras" style="--n:${parts.length}">${parts.join("")}</div></div>` : "";
 }
 
-/* ---------- Markedsvalidering (Finansiering → STUD-ENT) ----------
+/* ---------- Markedsvalidering (Marked og data → STUD-ENT) ----------
    Bygger på markedsvalideringsplanen. Data ligger i samlingen «validation»: info, aktiviteter, suksesskriterier og faser.
    Aktivitetene har et tall (count) som teamet teller opp etter hvert. Kriteriene henter tallet fra aktiviteten de er koblet til. */
 const VAL_STATUS = ["Ikke startet", "Pågår", "Ferdig"];
@@ -3648,7 +3650,7 @@ function sakerCard(area, sub, title, hideEmpty) {
 /* Finansiering: søknader, tilskudd og saker som bokser i ett kort. Krav ligger i en liste man kan åpne. */
 function fundingView() {
   const funds = arr("funding").sort((a, b) => a.step - b.step || a.n - b.n);
-  const saker = arr("items").filter(i => i.kind === "sak" && i.area === "finans" && !i.sub).sort((a, b) => (a.status === "Ferdig") - (b.status === "Ferdig") || (a.title || "").localeCompare(b.title || ""));
+  const saker = arr("items").filter(i => i.kind === "sak" && i.area === "finans" && (!i.sub || i.sub === "finansiering")).sort((a, b) => (a.status === "Ferdig") - (b.status === "Ferdig") || (a.title || "").localeCompare(b.title || ""));
   const dl = (frist, owner) => `<dl><dt>Frist</dt><dd>${frist ? ph(frist) : "–"}</dd><dt>Ansvarlig</dt><dd>${owner ? esc(owner) : '<span class="muted">Ikke fordelt</span>'}</dd></dl>`;
   const more = (label, text) => text ? `<details class="fb-more" data-act="noop"><summary>${label}</summary><p>${ph(text)}</p></details>` : "";
   const boxes = [
@@ -4509,7 +4511,7 @@ const A = {
   editValInfo: el => { const i = S.validation[el.dataset.id]; if (i) valInfoForm(clone(i)); },
   vOpenAct: el => { const id = el.dataset.id; UI.vOpen = UI.vOpen || {}; UI.vOpen[id] = true;
     const go = () => { const row = main.querySelector(`.vrow[data-id="${id}"]`); if (row) row.scrollIntoView({ behavior: "smooth", block: "center" }); };
-    if (UI.page !== "finans" || UI.sub !== "student") { location.hash = "finans.student"; setTimeout(go, 120); } else { render(true); go(); } },
+    if (UI.page !== "research" || UI.sub !== "student") { location.hash = "research.student"; setTimeout(go, 120); } else { render(true); go(); } },
   vToggle: el => { UI.vOpen = UI.vOpen || {}; UI.vOpen[el.dataset.id] = !UI.vOpen[el.dataset.id]; render(true); },
   vLogNew: el => valLogForm({ id: uid("vl"), act: el.dataset.id, name: "", phone: "", qty: 1, date: todayISO(), by: UI.me || "", note: "", created: new Date().toISOString() }, true),
   vLogEdit: el => { const l = S.valLog[el.dataset.id]; if (l) valLogForm(clone(l), false); },
