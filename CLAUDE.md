@@ -8,7 +8,7 @@ Brukerne er ikke tekniske. Forklar kort og med enkle ord på norsk hva du gjør 
 
 - `index.html` er hele appen (HTML, CSS og JavaScript, uten rammeverk og byggesteg).
 - **Vercel** publiserer automatisk ved push til `main`: https://arvklart-kontrollsenter.vercel.app
-- **GitHub:** https://github.com/Arvklart/Arvklart-Kontrollsenter
+- **GitHub:** https://github.com/Arvklart-AS/Arvklart-Kontrollsenter
 - **Supabase:** bruk KUN prosjektet «Arvklart Kontrollsenter» (`zgflofmkcuvgaehsfixe`). Ikke rør hovedprosjektet («admin@arvklart.no's Project», `tfnneryybolaolyaurdn`), og ikke slett eller endre noe der.
   - `public.docs`: alle data, én rad per oppføring (`coll`, `id`, `data` jsonb). Sanntid er på.
   - `public.allowed_users`: e-postadressene som kan logge inn. RLS uten policyer, med vilje.
