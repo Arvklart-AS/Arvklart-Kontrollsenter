@@ -601,6 +601,17 @@ td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tiles.t4 .gt-big b{font-size:22px;white-space:nowrap}
+.kswitch{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;background:var(--card-hi);border:1px solid var(--line);border-radius:999px;padding:3px;cursor:pointer;font:inherit}
+.kswitch::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--side);transition:transform .22s ease}
+.kswitch.ytd::before{transform:translateX(100%)}
+.kswitch span{position:relative;z-index:1;padding:6px 12px;font-size:12px;font-weight:600;color:var(--muted);text-align:center;white-space:nowrap;transition:color .22s}
+.kswitch span.on{color:#fff}
+.rk-list{display:none}
+.rk-item{border:1px solid var(--line);background:var(--card-hi);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer}
+.rk-item .rk-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rk-item .rk-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+.rk-item .rk-nums b{display:block;color:var(--ink);font-size:13px;font-weight:500}
+@media (max-width:640px){.rk-table{display:none}.rk-list{display:block}.kp-head{flex-wrap:wrap}.kswitch{width:100%}.tiles.t4 .gt-big b{font-size:17px}}
 @media (max-width:760px){.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gt{background:var(--card-hi);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .gt.center{align-items:center;text-align:center}
@@ -2953,17 +2964,28 @@ function regnskapView() {
   const last = ms[0];
   const res = a => hasNum(a.income) || hasNum(a.costs) ? num(a.income) - num(a.costs) : null;
   const tile = (label, v, tone) => `<section class="gt"><span class="eyebrow">${label}</span><div class="gt-big"><b class="mono"${tone ? ` style="color:${tone}"` : ""}>${v == null ? "–" : kr(v)}</b></div></section>`;
-  const r = last ? res(last) : null;
-  const kpis = last ? `<div class="card"><div class="card-head"><div><h2>Nøkkeltall</h2><p class="sub">${esc(monthName(last.period))}</p></div></div>
-    <div class="tiles t4">${tile("Inntekter", hasNum(last.income) ? num(last.income) : null)}${tile("Kostnader", hasNum(last.costs) ? num(last.costs) : null)}${tile("Resultat", r, r == null ? "" : r < 0 ? "var(--red-ink)" : "var(--green-ink)")}${tile("Bank", hasNum(last.bank) ? num(last.bank) : null)}</div>
+  // Nøkkeltall: siste måned, eller hittil i år (sum fra januar til siste måned i samme år; bank = saldo siste måned)
+  const ytd = !!UI.kpiYtd && !!last;
+  const span = ytd ? ms.filter(a => a.period.slice(0, 4) === last.period.slice(0, 4)) : last ? [last] : [];
+  const sum = k => span.some(a => hasNum(a[k])) ? span.reduce((t, a) => t + num(a[k]), 0) : null;
+  const inc = sum("income"), cost = sum("costs"), r = inc == null && cost == null ? null : (inc || 0) - (cost || 0);
+  const first = span[span.length - 1];
+  const periodTxt = !last ? "" : ytd ? (first.period === last.period ? monthName(last.period) : `${MONTHS_LONG[Number(first.period.slice(5)) - 1][0].toUpperCase() + MONTHS_LONG[Number(first.period.slice(5)) - 1].slice(1)}–${MONTHS_LONG[Number(last.period.slice(5)) - 1]} ${last.period.slice(0, 4)}`) : monthName(last.period);
+  const sw = `<button type="button" class="kswitch${ytd ? " ytd" : ""}" role="switch" aria-checked="${ytd}" aria-label="Vis hittil i år" data-act="kpiPeriod"><span class="${ytd ? "" : "on"}">Denne måneden</span><span class="${ytd ? "on" : ""}">Hittil i år</span></button>`;
+  const kpis = last ? `<div class="card"><div class="card-head kp-head"><div><h2>Nøkkeltall</h2><p class="sub">${esc(periodTxt)}</p></div>${sw}</div>
+    <div class="tiles t4">${tile("Inntekter", inc)}${tile("Kostnader", cost)}${tile("Resultat", r, r == null ? "" : r < 0 ? "var(--red-ink)" : "var(--green-ink)")}${tile(ytd ? "Bank nå" : "Bank", hasNum(last.bank) ? num(last.bank) : null)}</div>
     ${ms.length ? regnskapChart(ms.slice(0, 12).reverse(), res) : ""}</div>` : "";
   const rows = ms.map(a => { const rr = res(a);
     return `<tr data-act="editMonth" data-id="${a.id}"><td style="white-space:nowrap;font-weight:600">${esc(monthName(a.period))}</td>
       <td class="num">${hasNum(a.income) ? kr(num(a.income)) : "–"}</td><td class="num">${hasNum(a.costs) ? kr(num(a.costs)) : "–"}</td>
       <td class="num" style="${rr == null ? "" : rr < 0 ? "color:var(--red-ink)" : "color:var(--green-ink)"}">${rr == null ? "–" : kr(rr)}</td><td class="num">${hasNum(a.bank) ? kr(num(a.bank)) : "–"}</td>
       <td style="min-width:160px">${filesHtml(a)}${a.note ? `<div class="muted" style="font-size:12px;margin-top:4px">${ph(a.note)}</div>` : ""}</td></tr>`; }).join("");
+  const cards = ms.map(a => { const rr = res(a);
+    return `<div class="rk-item" data-act="editMonth" data-id="${a.id}"><div class="rk-top"><b>${esc(monthName(a.period))}</b><span class="mono" style="${rr == null ? "" : rr < 0 ? "color:var(--red-ink)" : "color:var(--green-ink)"}">${rr == null ? "–" : kr(rr)}</span></div>
+      <div class="rk-nums"><span>Inntekter<b class="mono">${hasNum(a.income) ? kr(num(a.income)) : "–"}</b></span><span>Kostnader<b class="mono">${hasNum(a.costs) ? kr(num(a.costs)) : "–"}</b></span><span>Bank<b class="mono">${hasNum(a.bank) ? kr(num(a.bank)) : "–"}</b></span></div>
+      ${(a.files && a.files.length) || a.link ? `<div style="margin-top:8px">${filesHtml(a)}</div>` : ""}${a.note ? `<div class="muted" style="font-size:12px;margin-top:6px">${ph(a.note)}</div>` : ""}</div>`; }).join("");
   return kpis + `<div class="card"><div class="card-head"><div><h2>Rapporter per måned</h2><p class="sub">Last opp rapportene fra regnskapssystemet, eller legg inn lenke til Drive.</p></div>${miniBtn("newMonth", "+ Ny måned")}</div>
-    ${rows ? `<div class="tablewrap"><table><thead><tr><th>Måned</th><th class="num">Inntekter</th><th class="num">Kostnader</th><th class="num">Resultat</th><th class="num">Bank</th><th>Rapporter</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ${rows ? `<div class="rk-list">${cards}</div><div class="tablewrap rk-table"><table><thead><tr><th>Måned</th><th class="num">Inntekter</th><th class="num">Kostnader</th><th class="num">Resultat</th><th class="num">Bank</th><th>Rapporter</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<div class="empty">Ingen måneder lagt inn ennå. Trykk «Ny måned» for å legge inn tall og rapporter.</div>'}</div>`;
 }
 // Søyler for resultat per måned (grønn = overskudd, rød = underskudd)
@@ -4527,6 +4549,7 @@ const A = {
     if (ids.length) toast(ids.length === 1 ? "Oppgaven ligger nå i «Må gjøres»." : `${ids.length} oppgaver ligger nå i «Må gjøres».`);
   },
   noop: () => {},
+  kpiPeriod: () => { UI.kpiYtd = !UI.kpiYtd; render(); },
   newMonth: () => { const d = new Date(); d.setMonth(d.getMonth() - 1); const ym = d.toISOString().slice(0, 7); monthForm({ id: ym, period: ym, income: null, costs: null, bank: null, files: [], link: "", note: "" }, true); },
   editMonth: el => { const a = S.accounts[el.dataset.id]; if (a) monthForm(clone(a), false); },
   editHomeCharts: () => homeChartsForm(),
