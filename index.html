@@ -2991,10 +2991,12 @@ function regnskapView() {
 // Søyler for resultat per måned (grønn = overskudd, rød = underskudd)
 function regnskapChart(ms, res) {
   const inc = ms.map(a => num(a.income)), cost = ms.map(a => num(a.costs)), vals = ms.map(res);
-  const max = Math.max(1, ...inc, ...cost, ...vals.map(v => Math.abs(v || 0)));
-  const W = 560, H = 210, top = 14, mid = 100, amp = 82, n = ms.length, step = (W - 40) / Math.max(n, 1), bw = Math.min(38, step * .62);
-  const cx = i => 20 + step * i + step / 2, yv = v => mid - (v / max) * amp, f = x => x.toFixed(1);
-  const bars = ms.map((a, i) => { const x = cx(i) - bw / 2, hi = inc[i] / max * amp, hc = cost[i] / max * amp, m = monthName(a.period);
+  // Høyden fordeles etter faktiske tall, så det ikke blir tomrom over eller under
+  const up = Math.max(0, ...inc, ...vals.map(v => v || 0)), down = Math.max(0, ...cost, ...vals.map(v => -(v || 0)));
+  const W = 560, plot = 104, top = 8, k = plot / Math.max(1, up + down), mid = top + up * k, H = top + plot + 22;
+  const n = ms.length, step = (W - 40) / Math.max(n, 1), bw = Math.min(38, step * .62);
+  const cx = i => 20 + step * i + step / 2, yv = v => mid - v * k, f = x => x.toFixed(1);
+  const bars = ms.map((a, i) => { const x = cx(i) - bw / 2, hi = inc[i] * k, hc = cost[i] * k, m = monthName(a.period);
     return (hi > 0 ? `<rect x="${f(x)}" y="${f(mid - hi)}" width="${f(bw)}" height="${f(hi)}" rx="5" fill="url(#rgInc)"><title>${esc(m)}: inntekter ${kr(inc[i])}</title></rect>` : "")
       + (hc > 0 ? `<rect x="${f(x)}" y="${mid + 1}" width="${f(bw)}" height="${f(hc)}" rx="5" fill="url(#rgCost)"><title>${esc(m)}: kostnader ${kr(cost[i])}</title></rect>` : "")
       + `<text x="${f(cx(i))}" y="${H - 4}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Inter, sans-serif">${MON[Number(a.period.slice(5)) - 1]}</text>`; }).join("");
@@ -3005,7 +3007,7 @@ function regnskapChart(ms, res) {
   const key = (c, t) => `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
   return `<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px"><span class="eyebrow">Inntekter og kostnader</span>
     <span style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)">${key("var(--green)", "Inntekter")}${key("var(--rose)", "Kostnader")}${key("var(--side)", "Resultat")}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:240px;display:block;margin-top:6px" role="img" aria-label="Inntekter, kostnader og resultat per måned">
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:170px;display:block;margin-top:6px" role="img" aria-label="Inntekter, kostnader og resultat per måned">
     <defs><linearGradient id="rgInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--green)" stop-opacity=".9"/><stop offset="1" stop-color="var(--green)" stop-opacity=".45"/></linearGradient>
     <linearGradient id="rgCost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rose)" stop-opacity=".45"/><stop offset="1" stop-color="var(--rose)" stop-opacity=".9"/></linearGradient></defs>
     ${bars}<line x1="16" x2="${W - 16}" y1="${mid}" y2="${mid}" stroke="var(--card)" stroke-width="2"/>${line}${dots}</svg></div>`;
