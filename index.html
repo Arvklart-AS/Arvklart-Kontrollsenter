@@ -2956,7 +2956,7 @@ function regnskapView() {
   const r = last ? res(last) : null;
   const kpis = last ? `<div class="card"><div class="card-head"><div><h2>Nøkkeltall</h2><p class="sub">${esc(monthName(last.period))}</p></div></div>
     <div class="tiles t4">${tile("Inntekter", hasNum(last.income) ? num(last.income) : null)}${tile("Kostnader", hasNum(last.costs) ? num(last.costs) : null)}${tile("Resultat", r, r == null ? "" : r < 0 ? "var(--red-ink)" : "var(--green-ink)")}${tile("Bank", hasNum(last.bank) ? num(last.bank) : null)}</div>
-    ${ms.length > 1 ? regnskapChart(ms.slice(0, 12).reverse(), res) : ""}</div>` : "";
+    ${ms.length ? regnskapChart(ms.slice(0, 12).reverse(), res) : ""}</div>` : "";
   const rows = ms.map(a => { const rr = res(a);
     return `<tr data-act="editMonth" data-id="${a.id}"><td style="white-space:nowrap;font-weight:600">${esc(monthName(a.period))}</td>
       <td class="num">${hasNum(a.income) ? kr(num(a.income)) : "–"}</td><td class="num">${hasNum(a.costs) ? kr(num(a.costs)) : "–"}</td>
@@ -2968,12 +2968,25 @@ function regnskapView() {
 }
 // Søyler for resultat per måned (grønn = overskudd, rød = underskudd)
 function regnskapChart(ms, res) {
-  const vals = ms.map(res), max = Math.max(1, ...vals.map(v => Math.abs(v || 0)));
-  const W = 560, H = 120, mid = 58, bw = Math.min(40, 460 / ms.length * .6), step = (W - 40) / ms.length;
-  const bars = ms.map((a, i) => { const v = vals[i] || 0, h = Math.abs(v) / max * 46, x = 20 + step * i + (step - bw) / 2, y = v >= 0 ? mid - h : mid;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="4" fill="${v < 0 ? "var(--red)" : "var(--green)"}"><title>${esc(monthName(a.period))}: ${kr(v)}</title></rect>
-      <text x="${(x + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Inter, sans-serif">${MON[Number(a.period.slice(5)) - 1]}</text>`; }).join("");
-  return `<div style="margin-top:10px"><span class="eyebrow">Resultat per måned</span><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:150px;display:block" role="img" aria-label="Resultat per måned"><line x1="16" x2="${W - 16}" y1="${mid}" y2="${mid}" stroke="var(--line)"/>${bars}</svg></div>`;
+  const inc = ms.map(a => num(a.income)), cost = ms.map(a => num(a.costs)), vals = ms.map(res);
+  const max = Math.max(1, ...inc, ...cost, ...vals.map(v => Math.abs(v || 0)));
+  const W = 560, H = 210, top = 14, mid = 100, amp = 82, n = ms.length, step = (W - 40) / Math.max(n, 1), bw = Math.min(38, step * .62);
+  const cx = i => 20 + step * i + step / 2, yv = v => mid - (v / max) * amp, f = x => x.toFixed(1);
+  const bars = ms.map((a, i) => { const x = cx(i) - bw / 2, hi = inc[i] / max * amp, hc = cost[i] / max * amp, m = monthName(a.period);
+    return (hi > 0 ? `<rect x="${f(x)}" y="${f(mid - hi)}" width="${f(bw)}" height="${f(hi)}" rx="5" fill="url(#rgInc)"><title>${esc(m)}: inntekter ${kr(inc[i])}</title></rect>` : "")
+      + (hc > 0 ? `<rect x="${f(x)}" y="${mid + 1}" width="${f(bw)}" height="${f(hc)}" rx="5" fill="url(#rgCost)"><title>${esc(m)}: kostnader ${kr(cost[i])}</title></rect>` : "")
+      + `<text x="${f(cx(i))}" y="${H - 4}" text-anchor="middle" font-size="10" fill="var(--muted)" font-family="Inter, sans-serif">${MON[Number(a.period.slice(5)) - 1]}</text>`; }).join("");
+  const pts = ms.map((a, i) => [cx(i), yv(vals[i] || 0)]);
+  const line = n > 1 ? `<polyline points="${pts.map(p => f(p[0]) + "," + f(p[1])).join(" ")}" fill="none" stroke="var(--side)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
+  const dots = pts.map((p, i) => { const neg = (vals[i] || 0) < 0;
+    return `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="5" fill="${neg ? "var(--red)" : "var(--card)"}" stroke="${neg ? "var(--card)" : "var(--side)"}" stroke-width="2"><title>${esc(monthName(ms[i].period))}: resultat ${kr(vals[i] || 0)}</title></circle>`; }).join("");
+  const key = (c, t) => `<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:${c};display:inline-block"></i>${t}</span>`;
+  return `<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px"><span class="eyebrow">Inntekter og kostnader</span>
+    <span style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)">${key("var(--green)", "Inntekter")}${key("var(--rose)", "Kostnader")}${key("var(--side)", "Resultat")}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:240px;display:block;margin-top:6px" role="img" aria-label="Inntekter, kostnader og resultat per måned">
+    <defs><linearGradient id="rgInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--green)" stop-opacity=".9"/><stop offset="1" stop-color="var(--green)" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="rgCost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rose)" stop-opacity=".45"/><stop offset="1" stop-color="var(--rose)" stop-opacity=".9"/></linearGradient></defs>
+    ${bars}<line x1="16" x2="${W - 16}" y1="${mid}" y2="${mid}" stroke="var(--card)" stroke-width="2"/>${line}${dots}</svg></div>`;
 }
 function monthForm(a, isNew) {
   openForm({ title: isNew ? "Ny måned" : monthName(a.period), value: a,
